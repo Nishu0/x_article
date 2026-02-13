@@ -110,18 +110,21 @@
       position: relative;
       display: flex;
       align-items: center;
+      gap: 10px;
     }
 
-    .search-input-wrapper .material-symbols-outlined {
+    .search-input-wrapper>.material-symbols-outlined {
       position: absolute;
       left: 12px;
       color: var(--text-muted);
       font-size: 18px;
+      z-index: 1;
     }
 
     .search-input {
-      width: 100%;
-      padding: 10px 12px 10px 40px;
+      flex: 1;
+      min-width: 0;
+      padding: 10px 14px 10px 40px;
       border-radius: 20px;
       border: 1px solid var(--card-border);
       background: var(--card);
@@ -142,8 +145,7 @@
     }
 
     .search-close {
-      position: absolute;
-      right: 8px;
+      flex-shrink: 0;
       background: none;
       border: none;
       color: var(--text-muted);

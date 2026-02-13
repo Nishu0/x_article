@@ -2,14 +2,14 @@
   "manifest_version": 3,
   "name": "XArticles",
   "version": "1.0.0",
-  "description": "Tracks reading progress on X long-form articles, auto-scrolls to saved position, and notifies you of new articles from favorite authors",
+  "description": "Track reading progress on X articles, auto-scroll to saved position, get notified of new articles from authors",
   "permissions": [
     "storage",
     "notifications",
     "alarms"
   ],
   "host_permissions": [
-    "https://api.twitterapi.io/*"
+    "https://xarticlebackend-production.up.railway.app/*"
   ],
   "action": {
     "default_popup": "dist/popup.html",

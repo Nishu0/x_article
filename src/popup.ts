@@ -20,9 +20,8 @@ interface Settings {
   notificationsEnabled: boolean;
 }
 
-// API for fetching user info
-const API_KEY = '';
-const API_BASE = 'https://api.twitterapi.io/twitter';
+// Backend API base URL
+const BACKEND_URL = 'https://xarticlebackend-production.up.railway.app';
 
 const MAX_AUTHORS = 3;
 let currentFilter: 'pending' | 'finished' = 'pending';
@@ -71,6 +70,25 @@ function switchToTab(tabId: string): void {
       });
     } else {
       filterTabsContainer.classList.add('hidden');
+    }
+  }
+  
+  // Show/hide search button and bar based on tab
+  const searchBtnEl = document.getElementById('search-btn');
+  const searchContainerEl = document.getElementById('search-container');
+  const searchInputEl = document.getElementById('search-input') as HTMLInputElement;
+  const showSearch = tabId === 'library' || tabId === 'discover';
+  
+  if (searchBtnEl) {
+    searchBtnEl.style.display = showSearch ? '' : 'none';
+  }
+  
+  // Close search bar when switching to a tab that doesn't need it
+  if (!showSearch && searchContainerEl) {
+    searchContainerEl.classList.remove('active');
+    if (searchInputEl) {
+      searchInputEl.value = '';
+      searchQuery = '';
     }
   }
   
@@ -267,14 +285,10 @@ async function loadAuthors(): Promise<void> {
   });
 }
 
-// Fetch user info from API (profile picture, display name)
+// Fetch user info from backend API (profile picture, display name)
 async function fetchUserInfo(username: string): Promise<{name: string, profilePicture: string} | null> {
   try {
-    const response = await fetch(`${API_BASE}/user/info?userName=${username}`, {
-      headers: {
-        'X-API-Key': API_KEY
-      }
-    });
+    const response = await fetch(`${BACKEND_URL}/api/user/${username}`);
     
     if (!response.ok) return null;
     
@@ -287,7 +301,6 @@ async function fetchUserInfo(username: string): Promise<{name: string, profilePi
     }
     return null;
   } catch (error) {
-    console.error('[XArticle] Error fetching user info:', error);
     return null;
   }
 }
@@ -362,7 +375,6 @@ async function removeAuthor(username: string): Promise<void> {
     chrome.action.setBadgeText({ text: '' });
   }
   
-  console.log(`[XArticle] Removed @${normalizedUsername} - cleared ${seenArticles.length - filteredSeenArticles.length} seen articles, ${newArticles.length - filteredNewArticles.length} discover articles`);
 }
 
 // Settings
@@ -417,6 +429,20 @@ document.getElementById('clear-all-btn')?.addEventListener('click', async () => 
 });
 
 document.getElementById('check-articles-btn')?.addEventListener('click', async () => {
+  // Enforce 6-hour cooldown
+  const COOLDOWN_MS = 6 * 60 * 60 * 1000; // 6 hours
+  const result = await chrome.storage.local.get('last_manual_check');
+  const lastCheck = result.last_manual_check || 0;
+  const elapsed = Date.now() - lastCheck;
+
+  if (elapsed < COOLDOWN_MS) {
+    const remaining = COOLDOWN_MS - elapsed;
+    const hours = Math.floor(remaining / (60 * 60 * 1000));
+    const minutes = Math.ceil((remaining % (60 * 60 * 1000)) / (60 * 1000));
+    showToast(`Cooldown active — try again in ${hours}h ${minutes}m`);
+    return;
+  }
+
   showToast('Checking for new articles...');
   chrome.runtime.sendMessage({ type: 'CHECK_NEW_ARTICLES' }, (response) => {
     if (response?.success) {

@@ -204,11 +204,9 @@ async function saveProgress(): Promise<void> {
       scrollPct = Math.max(0, Math.min(100, scrollPct));
     }
 
-    console.log(`[X Article Progress] Scroll: ${scrollTop}px, Article end: ${articleEndPosition}px, Progress: ${scrollPct}%${replyBoxVisible ? ' (reply visible)' : ''}`);
 
     // Don't save if at the very top
     if (scrollTop < 50) {
-      console.log('[X Article Progress] Too close to top, not saving');
       return;
     }
 
@@ -220,14 +218,12 @@ async function saveProgress(): Promise<void> {
     const existingProgress = result[key] as ArticleProgress | undefined;
     
     if (existingProgress && existingProgress.scrollPercentage >= scrollPct) {
-      console.log(`[X Article Progress] Existing progress (${existingProgress.scrollPercentage}%) >= current (${scrollPct}%), not overwriting`);
       return;
     }
 
     // Extract metadata once and cache it
     if (!cachedMetadata) {
       cachedMetadata = extractArticleMetadata();
-      console.log('[X Article Progress] Metadata:', cachedMetadata);
     }
 
     const progress: ArticleProgress = {
@@ -242,10 +238,8 @@ async function saveProgress(): Promise<void> {
     };
 
     await chrome.storage.local.set({ [key]: progress });
-    console.log(`[X Article Progress] Saved: ${progress.scrollPercentage}% (${progress.scrollPosition}px)`);
   } catch (error) {
     // Extension context may be invalidated after reload
-    console.log('[X Article Progress] Could not save (extension may have been reloaded)');
   }
 }
 
@@ -255,7 +249,6 @@ async function loadProgress(): Promise<ArticleProgress | null> {
     const result = await chrome.storage.local.get(key);
     return result[key] || null;
   } catch (error) {
-    console.log('[X Article Progress] Could not load (extension may have been reloaded)');
     return null;
   }
 }
@@ -345,7 +338,6 @@ function isArticlePage(): boolean {
   const excludedPaths = ['/media', '/highlights', '/with_replies', '/likes', '/followers', '/following', '/lists'];
   for (const excluded of excludedPaths) {
     if (pathname.endsWith(excluded)) {
-      console.log(`[XArticle] Excluded path: ${excluded}`);
       return false;
     }
   }
@@ -353,7 +345,6 @@ function isArticlePage(): boolean {
   // Check 1: X Articles in fullscreen mode use /article/ in the URL
   const isArticleUrl = /^https:\/\/(x\.com|twitter\.com)\/[^/]+\/article\/.+/.test(url);
   if (isArticleUrl) {
-    console.log('[XArticle] Detected X Article (fullscreen mode) - will track');
     return true;
   }
 
@@ -365,13 +356,11 @@ function isArticlePage(): boolean {
     for (const header of headers) {
       const text = header.textContent?.trim().toLowerCase();
       if (text === 'article') {
-        console.log('[XArticle] Detected X Article (modal view via header) - will track');
         return true;
       }
     }
   }
 
-  console.log('[XArticle] Not an X Article - skipping (regular post/thread)');
   return false;
 }
 
@@ -384,7 +373,6 @@ async function initTracking(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, 1000));
 
   if (!isArticlePage()) {
-    console.log("[X Article Progress] Not an article/status page, skipping.");
     return;
   }
 
@@ -396,7 +384,6 @@ async function initTracking(): Promise<void> {
   // Reset cached metadata for new article
   cachedMetadata = null;
 
-  console.log("[X Article Progress] Initializing on:", window.location.href);
 
   // Wait a bit more for content to fully load
   await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -404,7 +391,6 @@ async function initTracking(): Promise<void> {
   // Check for saved progress
   const progress = await loadProgress();
   if (progress && progress.scrollPosition > 50) {
-    console.log(`[X Article Progress] Found saved progress: ${progress.scrollPercentage}%`);
     createContinueReadingButton(progress);
   }
 
@@ -422,7 +408,6 @@ async function initTracking(): Promise<void> {
   window.addEventListener("scroll", scrollHandler, { passive: true });
   document.addEventListener("scroll", scrollHandler, { passive: true });
 
-  console.log("[X Article Progress] Scroll listeners attached");
 
   // Also save periodically while on the page
   setInterval(() => {
@@ -440,7 +425,6 @@ let lastUrl = window.location.href;
 const observer = new MutationObserver(() => {
   if (window.location.href !== lastUrl) {
     lastUrl = window.location.href;
-    console.log("[X Article Progress] URL changed to:", lastUrl);
     
     // Remove old button
     const btn = document.getElementById("x-progress-continue-btn");
@@ -451,7 +435,6 @@ const observer = new MutationObserver(() => {
       window.removeEventListener("scroll", scrollHandler);
       document.removeEventListener("scroll", scrollHandler);
       scrollHandler = null;
-      console.log("[X Article Progress] Cleaned up scroll listeners");
     }
     
     // Reset cached metadata for new page
@@ -480,7 +463,6 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
-console.log("[X Article Progress] Content script loaded");
 
 // ===== FEED PROGRESS BAR FEATURE =====
 
@@ -538,9 +520,7 @@ async function loadProgressCache(): Promise<void> {
     }
     
     cacheLoaded = true;
-    console.log(`[X Article Progress] Loaded ${progressCache.size} articles into cache`);
   } catch (error) {
-    console.log('[X Article Progress] Could not load progress cache');
   }
 }
 
@@ -589,7 +569,6 @@ function addProgressBarToArticle(articleElement: Element, progress: StoredProgre
   }
   
   if (!articleCard) {
-    console.log('[X Article Progress] Could not find article card container');
     return;
   }
   
@@ -602,7 +581,6 @@ function addProgressBarToArticle(articleElement: Element, progress: StoredProgre
   // Insert the progress bar at the bottom of the article card (inside the card)
   articleCard.appendChild(progressBar);
   
-  console.log(`[X Article Progress] Added progress bar (${progress.scrollPercentage}%) to article card`);
 }
 
 function scanFeedForArticles(): void {
@@ -692,7 +670,6 @@ async function initFeedProgressBars(): Promise<void> {
     scanFeedForArticles();
   }, 30000); // Refresh every 30 seconds
   
-  console.log('[X Article Progress] Feed progress bar tracking initialized');
 }
 
 // Start feed progress tracking after a short delay
